@@ -23,7 +23,8 @@ jobs:
       - name: Install dependencies
         run: dotnet restore
       - name: Lint code
-        run: dotnet format
+        run: dotnet format --verify-no-changes
+
   test:
     needs: lint
     runs-on: ubuntu-latest
@@ -37,4 +38,98 @@ jobs:
       - name: Install dependencies
         run: dotnet restore
       - name: Run tests
-        run: dotnet test modules/aspnet-docker.Tests/aspnet-docker.Tests.csproj --collect:"XPlat Code Coverage" --logger "trx;LogFileName=test-results.trx" --results-directory ./TestResults
+        run: dotnet test modules/aspnet-docker.Tests/aspnet-docker.Tests.csproj --no-restore --collect:"XPlat Code Coverage" --logger "trx;LogFileName=test-results.trx" --results-directory ./TestResults
+      - name: Upload test coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: ./TestResults
+
+  security:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install dependencies
+        run: dotnet restore
+      - name: Risk analyze
+        run: |
+          dotnet tool install --global dotnet-devskim
+          ~/.dotnet/tools/devskim analyze -I . --severity "Critical,Important" -g "**/bin/**,**/obj/**,**/.git/**" -f text -E
+      - name: Check vulnerable packages
+        run: dotnet list package --vulnerable --include-transitive
+
+  build:
+    needs: [test, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: local/aspnet-ci:scan
+          outputs: type=docker,dest=/tmp/aspnet-image.tar
+      - name: Upload Docker image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: /tmp/aspnet-image.tar
+
+  scan:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+          path: /tmp
+      - name: Load Docker image
+        run: docker load -i /tmp/aspnet-image.tar
+      - name: Scan Docker image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/aspnet-ci:scan
+          format: table
+          severity: HIGH,CRITICAL
+          vuln-type: os,library
+          ignore-unfixed: true
+          exit-code: "1"
+
+  publish:
+    needs: scan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+          path: /tmp
+      - name: Load Docker image
+        run: docker load -i /tmp/aspnet-image.tar
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag and push Docker image
+        run: |
+          IMAGE_NAME=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE_TAG="sha-${{ github.sha }}"
+          docker tag local/aspnet-ci:scan "${IMAGE_NAME}:${IMAGE_TAG}"
+          docker push "${IMAGE_NAME}:${IMAGE_TAG}"

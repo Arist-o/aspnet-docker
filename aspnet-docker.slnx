@@ -8,7 +8,7 @@
   </Folder>
   <Folder Name="/Solution Items/.github/" />
   <Folder Name="/Solution Items/.github/workflows/">
-    <File Path="ci.yml" />
+    <File Path=".github/workflows/ci.yml" />
   </Folder>
   <Project Path="EntryPoint/EntryPoint.csproj" />
   <Project Path="modules/aspnet-docker.Tests/aspnet-docker.Tests.csproj" />

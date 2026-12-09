@@ -59,7 +59,7 @@ jobs:
         run: dotnet restore
       - name: Risk analyze
         run: |
-          dotnet tool install --global dotnet-devskim
+          dotnet tool install --global Microsoft.CST.DevSkim.CLI
           ~/.dotnet/tools/devskim analyze -I . --severity "Critical,Important" -g "**/bin/**,**/obj/**,**/.git/**" -f text -E
       - name: Check vulnerable packages
         run: dotnet list package --vulnerable --include-transitive

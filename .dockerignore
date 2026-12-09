@@ -1,0 +1,16 @@
+**/.git
+**/.vs
+**/.vscode
+**/.idea
+**/bin
+**/obj
+**/publish
+**/TestResults
+**/.env
+**/.env.*
+**/*.user
+**/*.suo
+**/Thumbs.db
+**/.DS_Store
+Dockerfile
+.dockerignore

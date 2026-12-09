@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path=".pre-commit-config.yaml" />
+    <File Path="Dockerfile" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/" />
+  <Folder Name="/Solution Items/.github/workflows/">
+    <File Path="ci.yml" />
+  </Folder>
+  <Project Path="EntryPoint/EntryPoint.csproj" />
+  <Project Path="modules/aspnet-docker.Tests/aspnet-docker.Tests.csproj" />
+</Solution>

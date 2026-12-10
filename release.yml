@@ -1,0 +1,27 @@
+app: hpk-aspnet-docker
+environment: production
+
+image:
+  registry: ghcr.io
+  repository: arist-o/aspnet-docker
+  tag: sha-732a816287d54cad9363adc2b5a35a56295489b4
+
+container:
+  port: 8080
+
+health:
+  path: /health
+
+strategy:
+  type: canary
+  stages: [0, 10, 50, 100]
+
+platforms:
+  google_cloud_run:
+    region: europe-west1
+    resources:
+      cpu: "1"
+      memory: 512Mi
+    scaling:
+      min_instances: 0
+      max_instances: 2
